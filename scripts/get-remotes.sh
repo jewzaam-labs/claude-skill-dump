@@ -31,7 +31,7 @@ repo_dir="${1:-.}"
 # Drop embedded credentials (https://user:token@host/...) so no token is ever
 # printed, injected into a prompt, or written into a public doc.
 strip_userinfo() {
-  printf '%s' "$1" | sed -E 's#^([a-zA-Z][a-zA-Z0-9+.-]*://)[^/@]*@#\1#'
+  printf '%s' "$1" | sed -E 's#^([a-zA-Z][a-zA-Z0-9+.-]*://)[^/]*@#\1#'
 }
 
 to_https() {
