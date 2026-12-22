@@ -28,16 +28,21 @@ set -euo pipefail
 
 repo_dir="${1:-.}"
 
+# Drop embedded credentials (https://user:token@host/...) so no token is ever
+# printed, injected into a prompt, or written into a public doc.
+strip_userinfo() {
+  printf '%s' "$1" | sed -E 's#^([a-zA-Z][a-zA-Z0-9+.-]*://)[^/@]*@#\1#'
+}
+
 to_https() {
-  local u="$1"
+  local u
+  u=$(strip_userinfo "$1")
   [ -z "$u" ] && { echo "none"; return; }
-  u="${u#git@}"
-  u="${u/://}"
   u="${u%.git}"
   case "$u" in
-    https://*) ;;
-    http://*)  ;;
-    *) u="https://$u" ;;
+    https://*|http://*) ;;
+    ssh://*)   u="https://${u#ssh://}" ;;
+    *)         u="${u#git@}"; u="https://${u/://}" ;;
   esac
   echo "$u"
 }
@@ -83,6 +88,10 @@ knowledgebase_dir=$(resolve_repo knowledgebase)
 
 standards_raw=$( [ -n "$standards_dir" ] && git -C "$standards_dir" remote get-url origin 2>/dev/null || true)
 knowledgebase_raw=$( [ -n "$knowledgebase_dir" ] && git -C "$knowledgebase_dir" remote get-url origin 2>/dev/null || true)
+
+local_raw=$(strip_userinfo "$local_raw")
+standards_raw=$(strip_userinfo "$standards_raw")
+knowledgebase_raw=$(strip_userinfo "$knowledgebase_raw")
 
 echo "LOCAL_REMOTE_RAW: ${local_raw:-none}"
 echo "LOCAL_REMOTE_HTTPS: $(to_https "$local_raw")"
